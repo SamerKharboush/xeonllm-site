@@ -54,7 +54,7 @@
         <a class="btn solid big" href="https://github.com/SamerKharboush/xeonllm/releases/latest" rel="noopener">Download for Intel Macs</a>
         <a class="btn ghost big" href="https://github.com/SamerKharboush/xeonllm" rel="noopener">Read the source</a>
       </div>
-      <p class="fineprint">Version 0.2.4 &middot; <a href="https://github.com/SamerKharboush/xeonllm/releases/tag/v0.2.4" rel="noopener">release notes</a>. Free and open source under GPL-3.0. macOS 14 or later, x86_64 with an AVX CPU and a discrete AMD GPU.</p>
+      <p class="fineprint">Version 0.2.5 &middot; <a href="https://github.com/SamerKharboush/xeonllm/releases/tag/v0.2.5" rel="noopener">release notes</a>. Free and open source under GPL-3.0. macOS 14 or later, x86_64 with an AVX CPU and a discrete AMD GPU.</p>
     </div>
 
     <figure class="card hero-card">
@@ -139,9 +139,11 @@
       0.2.2 makes three wave64 decode improvements the default: Qwen3-8B Q4_K_M 10.22 -&gt; 14.74 tok/s and Qwen3-4B Q4_K_M 16.64 -&gt; 17.56 tok/s on one D700, same text (method &sup4;).
       &sup4; 0.2.2 against 0.2.1's behaviour on the same engine, card 1, <code>llama-bench -ngl 99 -p 0 -n 128 -r 5 -fa 1</code>, warm-up discarded, 3 alternating rounds; the 0.2.1 arm sets the three opt-outs.
       0.2.3 adds a small-matrix decode kernel and three small-op fusions by default: Qwen3-8B Q4_K_M 14.73 -&gt; 15.36&ndash;15.38 tok/s and Qwen3-4B Q4_K_M 17.53&ndash;17.58 -&gt; 18.29&ndash;18.35 tok/s on one D700; the Qwen3-8B stress-set answers are byte-identical to 0.2.2 (method &#8309;).
-      0.2.4 reads two KV-cache rows per lane in the flash-attention decode kernel by default, which helps more as the context grows: Qwen3-4B Q4_K_M at 2048 tokens of context 16.42 -&gt; 16.51 tok/s on one D700, with every dense-model answer in the stress set byte-identical to 0.2.3 (method &#8310;).
+      0.2.4 reads two KV-cache rows per lane in the flash-attention decode kernel by default, which helps more as the context grows: Qwen3-4B Q4_K_M at 2048 tokens of context 16.42 -&gt; 16.51 tok/s on one D700, with the dense-model answers in the stress set byte-identical to 0.2.3 except one LFM3-1.7B long-prompt cell that also varies between releases (method &#8310;).
+      0.2.5 splits the flash-attention decode work four ways at 3072 or more tokens of context: Qwen3-4B Q4_K_M at 4096 tokens 14.98&ndash;14.99 -&gt; 15.36&ndash;15.37 tok/s on one D700; below 3072 nothing changes (method &#8311;).
       &#8309; the shipped 0.2.3 engine against the shipped 0.2.2 engine, card 1, <code>llama-bench -ngl 99 -p 0 -n 128 -r 3 -fa 1</code>, default context, warm-up discarded, 3 rounds alternating which engine runs first; ranges across rounds.
       &#8310; the shipped 0.2.4 engine, default against <code>XEON_FA_VEC_ROWS=1</code> (the 0.2.3 path), card 1, <code>XEON_FA_AMD=1</code>, <code>llama-bench -ngl 99 -p 0 -n 128 -r 3 -fa 1 -d 2048 -ub 128</code>, warm-up discarded, 3 alternating rounds (16.420&ndash;16.424 against 16.511&ndash;16.513).
+      &#8311; the shipped 0.2.5 engine, default against <code>XEON_FA_VEC_NWG=1</code> (the 0.2.4 path), card 1, <code>XEON_FA_AMD=1</code>, <code>llama-bench -ngl 99 -p 0 -n 128 -r 3 -fa 1 -d 4096 -ub 128</code>, warm-up discarded, 3 alternating rounds (14.983&ndash;14.990 against 15.362&ndash;15.367).
       Numbers vary with quant, context depth and cooling. Method and raw rows are in the <a href="https://github.com/SamerKharboush/xeonllm/releases/tag/v0.2.0" rel="noopener">0.2.0 release notes</a>.</p>
   </section>
 
