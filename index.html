@@ -54,7 +54,7 @@
         <a class="btn solid big" href="https://github.com/SamerKharboush/xeonllm/releases/latest" rel="noopener">Download for Intel Macs</a>
         <a class="btn ghost big" href="https://github.com/SamerKharboush/xeonllm" rel="noopener">Read the source</a>
       </div>
-      <p class="fineprint">Version 0.2.8 &middot; <a href="https://github.com/SamerKharboush/xeonllm/releases/tag/v0.2.8" rel="noopener">release notes</a>. Free and open source under GPL-3.0. macOS 14 or later, x86_64 with an AVX CPU and a discrete AMD GPU.</p>
+      <p class="fineprint">Version 0.2.9 &middot; <a href="https://github.com/SamerKharboush/xeonllm/releases/tag/v0.2.9" rel="noopener">release notes</a>. Free and open source under GPL-3.0. macOS 14 or later, x86_64 with an AVX CPU and a discrete AMD GPU.</p>
     </div>
 
     <figure class="card hero-card">
@@ -144,12 +144,14 @@
       0.2.6 runs the Flint MoE (flint-UD-Q5_K_XL, 29.9 GB) through Dynamic MoE with tool calls, about 14&ndash;15.7 tok/s decode on one D700, and takes the four-way decode split for more head-128 models: Qwen3-0.6B Q8_0 at 4096 tokens 40.25 -&gt; 48.77&ndash;48.81 tok/s (method &#8312;).
       0.2.7 brings the four-way decode split to a q8_0 KV cache (for fitting a longer context): Qwen3-4B Q4_K_M at 4096 tokens 12.62 -&gt; 12.89&ndash;12.90 tok/s; the default cache stays f16, which decodes faster on these cards (method &#8313;).
       0.2.8 keeps long prompts off a third-of-a-second GPU command buffer: flint's largest prefill buffer at a 3353-token prompt 334.9 -&gt; 97.7 ms, and a one-card Dynamic MoE plan now prefills 1024 tokens at a time: 35B Q6_K at a 3431-token prompt 73.89 -&gt; 85.78 tok/s (method &#185;&#8304;).
+      0.2.9 copies the transposed attention values through a tiled kernel and gives softmax a full 64-lane wave, which helps prompt processing deep into a context: Qwen3-4B Q4_K_M, a 512-token prompt after 3584 tokens of context, 67.01/66.99 -&gt; 71.19/71.19 tok/s on one D700, answers byte-identical (method &#185;&#185;).
       &#8309; the shipped 0.2.3 engine against the shipped 0.2.2 engine, card 1, <code>llama-bench -ngl 99 -p 0 -n 128 -r 3 -fa 1</code>, default context, warm-up discarded, 3 rounds alternating which engine runs first; ranges across rounds.
       &#8310; the shipped 0.2.4 engine, default against <code>XEON_FA_VEC_ROWS=1</code> (the 0.2.3 path), card 1, <code>XEON_FA_AMD=1</code>, <code>llama-bench -ngl 99 -p 0 -n 128 -r 3 -fa 1 -d 2048 -ub 128</code>, warm-up discarded, 3 alternating rounds (16.420&ndash;16.424 against 16.511&ndash;16.513).
       &#8311; the shipped 0.2.5 engine, default against <code>XEON_FA_VEC_NWG=1</code> (the 0.2.4 path), card 1, <code>XEON_FA_AMD=1</code>, <code>llama-bench -ngl 99 -p 0 -n 128 -r 3 -fa 1 -d 4096 -ub 128</code>, warm-up discarded, 3 alternating rounds (14.983&ndash;14.990 against 15.362&ndash;15.367).
       &#8312; flint: the shipped 0.2.6 app's launch, card 1, <code>-c 32768 --dynamic-moe on --jinja</code>, server timings, 64 tokens at prompts of 16/1100/4200 tokens (15.72/14.86/14.02 tok/s), one launch. Qwen3-0.6B: the shipped 0.2.6 engine, default against <code>XEON_FA_VEC_NWG=1</code> (the 0.2.5 path), card 1, <code>XEON_FA_AMD=1</code>, <code>llama-bench -ngl 99 -p 0 -n 128 -r 2 -fa 1 -d 4096 -ub 128</code>, warm-up discarded, 2 rounds (40.25/40.25 against 48.81/48.77).
       &#8313; the shipped 0.2.7 engine, default against <code>XEON_FA_VEC_NWG=1</code>, card 1, <code>XEON_FA_AMD=1</code>, <code>-ctk q8_0 -ctv q8_0</code>, <code>llama-bench -ngl 99 -p 0 -n 128 -r 2 -fa 1 -d 4096 -ub 128</code>, warm-up discarded, 2 rounds (12.621/12.618 against 12.891/12.897).
       &#185;&#8304; dev builds, AVX1, pin d81235049 (flint: + 151 patches; 35B: + 147 patches with <code>XEON_AUTO_UB</code>), card 1, the app's flags <code>-ngl 99 -c 32768 -t 12 -fa 1 --dynamic-moe on --jinja --parallel 1</code>, <code>XEON_MTL_CB_STATS=1</code>, server timings, one launch per arm; the 35B pair is prefill batch 512 against 1024. On the shipped engine the largest prefill buffers read 97.8 ms (flint) and 98.8 ms (35B).
+      &#185;&#185; the shipped 0.2.9 engine, AVX1, pin d81235049 + 154 patches, default against <code>XEON_CPY_TRANSPOSE_DISABLE=1 XEON_SOFTMAX_W64_NTH_DISABLE=1</code> (the 0.2.8 path), card 1, <code>llama-bench -ngl 99 -fa 1 -ub 128 -b 128 -p 512 -n 0 -d 3584</code>, 2 alternating rounds; largest command buffer 76.4/74.3 ms.
       Numbers vary with quant, context depth and cooling. Method and raw rows are in the <a href="https://github.com/SamerKharboush/xeonllm/releases/tag/v0.2.0" rel="noopener">0.2.0 release notes</a>.</p>
   </section>
 
